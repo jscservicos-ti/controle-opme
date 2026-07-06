@@ -151,9 +151,13 @@ def usuario_reset_senha(request, id):
 def index(request):
     empresa_id = request.session.get('empresa_id')
     
-    # Produtos zerados (físico zerado ou sem registro na empresa)
-    zerados = Estoque.objects.filter(empresa_id=empresa_id, quantidade__lte=0).count()
-    zerados += Produto.objects.filter(ativo=True).exclude(estoques__empresa_id=empresa_id).count()
+    # --- CORREÇÃO DA MATEMÁTICA DE ZERADOS ---
+    # Pega todos os produtos ativos e EXCLUI da conta aqueles que têm saldo > 0 
+    # em QUALQUER prateleira/estoque da empresa. O que sobrar é o que está realmente 100% zerado.
+    zerados = Produto.objects.filter(ativo=True).exclude(
+        estoques__empresa_id=empresa_id, 
+        estoques__quantidade__gt=0
+    ).count()
     
     # SOMA O TOTAL DE PEÇAS NO ESTOQUE DA EMPRESA
     total_pecas_estoque = Estoque.objects.filter(
@@ -167,7 +171,7 @@ def index(request):
     
     context = {
         'total_produtos': total_pecas_estoque, # <--- Agora mostra o volume total de peças
-        'produtos_zerados': zerados,
+        'produtos_zerados': zerados,           # <--- Variável corrigida
         'total_fornecedores': Fornecedor.objects.filter(ativo=True).count(),
         'itens_em_manutencao': itens_em_manutencao,
         
@@ -223,16 +227,17 @@ def produto_list(request):
         total_estoque = Estoque.objects.filter(produto=p, empresa_id=empresa_id).aggregate(t=Sum('quantidade'))['t'] or 0
         p.saldo_empresa = total_estoque
 
-        locais_ativos = LocalEstoque.objects.filter(empresa_id=empresa_id, ativo=True)
+    # --- CORREÇÃO: Variável criada FORA do laço "for", encostada na parede esquerda ---
+    locais_ativos = LocalEstoque.objects.filter(empresa_id=empresa_id, ativo=True)
 
     context = {
         'produtos': produtos, 
         'especies': Especie.objects.all(), 
-        'locais': locais_ativos,
+        'locais': locais_ativos, 
         'q': q, 
         'status': status, 
         'especie_id': especie_id, 
-        'estoque_filtro': estoque_filtro, # Envia o filtro para manter selecionado no HTML
+        'estoque_filtro': estoque_filtro, 
         'sort': sort
     }
     return render(request, 'estoque/produto_list.html', context)
@@ -506,8 +511,28 @@ def check_movimento_bloqueado(entrada):
     return True
 
 @login_required
-def entrada_list(request): 
-    return render(request, 'estoque/entrada_list.html', {'entradas': Entrada.objects.filter(empresa_id=request.session['empresa_id']).order_by('-data_entrada')})
+def entrada_list(request):
+    empresa_id = request.session.get('empresa_id')
+    
+    # 1. Pega todas as entradas da empresa
+    entradas = Entrada.objects.filter(empresa_id=empresa_id).order_by('-data_entrada')
+    
+    # 2. Verifica se o usuário pesquisou algum produto
+    produto_id = request.GET.get('produto')
+    if produto_id:
+        # Filtra as notas fiscais onde Pelo Menos Um item seja igual ao produto buscado
+        # O .distinct() garante que a NF não apareça duplicada se o item tiver em 2 lotes na mesma nota
+        entradas = entradas.filter(itens__produto_id=produto_id).distinct()
+        
+    # 3. Manda a lista de produtos para o botão de pesquisa funcionar
+    produtos = Produto.objects.filter(ativo=True)
+    
+    context = {
+        'entradas': entradas,
+        'produtos': produtos,
+        'produto_selecionado': int(produto_id) if produto_id and produto_id.isdigit() else None
+    }
+    return render(request, 'estoque/entrada_list.html', context)
 
 @login_required
 def entrada_detail(request, id): 
