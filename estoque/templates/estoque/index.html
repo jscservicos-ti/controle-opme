@@ -13,6 +13,7 @@
         </div>
     </div>
     
+    <!-- CARD "SEM ESTOQUE" CLICÁVEL -->
     <div class="col-md-3">
         <a href="{% url 'produto_list' %}?estoque_filtro=zerados" class="text-decoration-none">
             <div class="card bg-danger text-white h-100 shadow-sm border-0" style="transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='scale(1)'">
@@ -74,14 +75,14 @@
     <div class="col-md-6 mb-2">
         <div class="card border-warning h-100 shadow-sm">
             <div class="card-header bg-warning text-dark fw-bold">
-                <i class="bi bi-person-heart me-1"></i> Últimos Consumos
+                <i class="bi bi-clipboard2-pulse me-1"></i> Últimos Consumos
             </div>
             <div class="card-body p-0">
                 <ul class="list-group list-group-flush">
                     {% for saida in ultimas_saidas %}
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <div>
-                            <strong>{{ saida.paciente }}</strong><br>
+                            <strong>Atendimento: {{ saida.atendimento }}</strong><br>
                             <small class="text-muted">Cirurgia: {{ saida.aviso_cirurgia }}</small>
                         </div>
                         <span class="badge bg-warning text-dark rounded-pill">{{ saida.data_saida|date:"d/m/y" }}</span>

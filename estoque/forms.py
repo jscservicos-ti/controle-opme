@@ -33,12 +33,21 @@ class EmpresaForm(forms.ModelForm):
         widgets = {'nome': forms.TextInput(attrs={'class': 'form-control'}), 'cnpj': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '00.000.000/0000-00'}), 'ativo': forms.CheckboxInput(attrs={'class': 'form-check-input'})}
 
 class UsuarioForm(forms.ModelForm):
-    empresas = forms.ModelMultipleChoiceField(queryset=Empresa.objects.all(), widget=forms.CheckboxSelectMultiple, required=False, label="Acesso às Empresas")
+    empresas = forms.ModelMultipleChoiceField(
+        queryset=Empresa.objects.all(),
+        widget=forms.CheckboxSelectMultiple,
+        required=False,
+        label="Acesso às Empresas"
+    )
     class Meta:
         model = Usuario
-        fields = ['nome', 'cpf', 'username', 'is_ti', 'is_active', 'empresas']
-        widgets = {'nome': forms.TextInput(attrs={'class': 'form-control', 'required': True}), 'cpf': forms.TextInput(attrs={'class': 'form-control', 'required': True}), 'username': forms.TextInput(attrs={'class': 'form-control', 'required': True}), 'is_ti': forms.CheckboxInput(attrs={'class': 'form-check-input'}), 'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'})}
-
+        fields = ['username', 'is_ti', 'is_active', 'empresas']
+        labels = {'username': 'Código do Usuário'}
+        widgets = {
+            'username': forms.TextInput(attrs={'class': 'form-control', 'required': True, 'placeholder': 'Ex: USR001 ou Matrícula'}),
+            'is_ti': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'})
+        }
 class MudarSenhaForm(forms.Form):
     nova_senha = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control'}), min_length=8, label="Nova Senha")
     confirmar_senha = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control'}), min_length=8, label="Confirmar Nova Senha")
@@ -147,23 +156,28 @@ class ValidaEstoqueFormSet(BaseInlineFormSet):
             # Novo cálculo de saldo do local
             saldo_real = (t_in + t_transf_in) - (t_out + t_loss + t_transf_out + t_manutencao)
             
-            # Se for edição, devolve a quantidade atual para não barrar o próprio save
+# Se for edição, devolve a quantidade atual para não barrar o próprio save
             if self.instance.pk:
-                if hasattr(self.instance, 'paciente'): 
+                if isinstance(self.instance, Saida):
                     saldo_real += ItemSaida.objects.filter(saida=self.instance, produto=p, lote=lote).aggregate(t=Sum('quantidade'))['t'] or 0
-                elif hasattr(self.instance, 'motivo'): 
+                elif isinstance(self.instance, Baixa):
                     saldo_real += ItemBaixa.objects.filter(baixa=self.instance, produto=p, lote=lote).aggregate(t=Sum('quantidade'))['t'] or 0
-                elif hasattr(self.instance, 'local_origem'): 
+                elif isinstance(self.instance, Transferencia):
                     saldo_real += ItemTransferencia.objects.filter(transferencia=self.instance, produto=p, lote=lote).aggregate(t=Sum('quantidade'))['t'] or 0
-                    
-            if qtd_solicitada > saldo_real:
-                raise forms.ValidationError(f"Estoque insuficiente no local selecionado: {p.nome}. Saldo: {saldo_real}.")
-
+            
 class SaidaForm(forms.ModelForm):
     class Meta:
         model = Saida
-        fields = ['local', 'paciente', 'atendimento', 'aviso_cirurgia'] # Adicionado o Local
-        widgets = {'local': forms.Select(attrs={'class': 'form-select'}), 'paciente': forms.TextInput(attrs={'class': 'form-control'}), 'atendimento': forms.TextInput(attrs={'class': 'form-control'}), 'aviso_cirurgia': forms.TextInput(attrs={'class': 'form-control'})}
+        fields = ['local', 'atendimento', 'aviso_cirurgia']
+        labels = {
+            'atendimento': 'Código de Atendimento',
+            'aviso_cirurgia': 'Código de Cirurgia',
+        }
+        widgets = {
+            'local': forms.Select(attrs={'class': 'form-select'}),
+            'atendimento': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Código numérico/identificador'}),
+            'aviso_cirurgia': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Código da cirurgia'})
+        }
 
 class ItemSaidaForm(forms.ModelForm):
     class Meta:

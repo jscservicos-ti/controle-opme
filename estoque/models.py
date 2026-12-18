@@ -9,14 +9,25 @@ class Empresa(models.Model):
     def __str__(self): return self.nome
 
 class Usuario(AbstractUser):
-    nome = models.CharField(max_length=200)
-    cpf = models.CharField(max_length=14, unique=True)
+    # Remove fisicamente os campos pessoais nativos do AbstractUser (LGPD)
+    first_name = None
+    last_name = None
+    email = None
+
     is_ti = models.BooleanField(default=False, verbose_name="Perfil TI?")
     primeiro_acesso = models.BooleanField(default=True)
     empresas = models.ManyToManyField(Empresa, blank=True, related_name='usuarios')
 
+    REQUIRED_FIELDS = []
+
+    def get_full_name(self):
+        return self.username
+
+    def get_short_name(self):
+        return self.username
+
     def __str__(self):
-        return f"{self.nome} ({self.username})"
+        return self.username
 
 class Especie(models.Model):
     nome = models.CharField(max_length=100)
@@ -35,9 +46,6 @@ class Fornecedor(models.Model):
     ativo = models.BooleanField(default=True, verbose_name="Ativo?")
     def __str__(self): return f"[{self.id}] {self.nome}"
 
-# ==========================================
-# NOVO: LOCAL DE ESTOQUE
-# ==========================================
 class LocalEstoque(models.Model):
     TIPO_CHOICES = (
         ('ARMAZENAMENTO', 'Armazenamento (Almoxarifado/Depósito)'),
@@ -49,7 +57,6 @@ class LocalEstoque(models.Model):
     ativo = models.BooleanField(default=True, verbose_name="Ativo?")
 
     def __str__(self): return f"{self.nome} ({self.get_tipo_display()})"
-
 
 class Produto(models.Model):
     nome = models.CharField(max_length=200)
@@ -63,38 +70,25 @@ class Produto(models.Model):
     def __str__(self): return f"[{self.id}] {self.nome}"
 
     def atualizar_estoque(self, local=None, empresa=None):
-        # Amortecedor temporário para o sistema não quebrar na transição
         if not local and empresa:
             local = LocalEstoque.objects.filter(empresa=empresa).first()
             if not local: return
         elif not local:
             return
 
-        # 1. Entradas que chegaram neste local
         t_in = ItemEntrada.objects.filter(produto=self, entrada__local=local).aggregate(t=Sum('quantidade'))['t'] or 0
-        
-        # 2. Transferências que entraram neste local
         t_transf_in = ItemTransferencia.objects.filter(produto=self, transferencia__local_destino=local).aggregate(t=Sum('quantidade'))['t'] or 0
-
-        # 3. Transferências que saíram deste local
         t_transf_out = ItemTransferencia.objects.filter(produto=self, transferencia__local_origem=local).aggregate(t=Sum('quantidade'))['t'] or 0
-
-        # 4. Saídas (Consumo) deste local
         t_out = ItemSaida.objects.filter(produto=self, saida__local=local).aggregate(t=Sum('quantidade'))['t'] or 0
-        
-        # 5. Baixas (Descarte) deste local
         t_loss = ItemBaixa.objects.filter(produto=self, baixa__local=local).aggregate(t=Sum('quantidade'))['t'] or 0
-        
-        # 6. Manutenções enviadas deste local
         t_manutencao = Manutencao.objects.filter(
-            produto=self, 
-            local=local, 
+            produto=self,
+            local=local,
             status__in=['PENDENTE', 'DESCARTADO']
         ).aggregate(t=Sum('quantidade'))['t'] or 0
-        
-        # Fórmula Mestra do Saldo
+
         saldo = (t_in + t_transf_in) - (t_transf_out + t_out + t_loss + t_manutencao)
-        
+
         estoque_obj, created = Estoque.objects.get_or_create(produto=self, local=local, defaults={'empresa': local.empresa})
         estoque_obj.quantidade = saldo
         estoque_obj.save()
@@ -131,9 +125,8 @@ class HistoricoEntrada(models.Model):
 class Saida(models.Model):
     empresa = models.ForeignKey(Empresa, on_delete=models.PROTECT)
     local = models.ForeignKey(LocalEstoque, on_delete=models.PROTECT, related_name='saidas', null=True, blank=True)
-    paciente = models.CharField(max_length=200)
-    atendimento = models.CharField(max_length=50)
-    aviso_cirurgia = models.CharField(max_length=50)
+    atendimento = models.CharField(max_length=50, verbose_name="Código de Atendimento")
+    aviso_cirurgia = models.CharField(max_length=50, verbose_name="Código de Cirurgia")
     data_saida = models.DateTimeField(auto_now_add=True)
     usuario_registro = models.ForeignKey(Usuario, on_delete=models.PROTECT, related_name='saidas_criadas')
 
@@ -173,9 +166,6 @@ class HistoricoBaixa(models.Model):
     data_alteracao = models.DateTimeField(auto_now_add=True)
     detalhes = models.TextField()
 
-# ==========================================
-# NOVO: TRANSFERÊNCIAS ENTRE LOCAIS
-# ==========================================
 class Transferencia(models.Model):
     empresa = models.ForeignKey(Empresa, on_delete=models.PROTECT)
     local_origem = models.ForeignKey(LocalEstoque, on_delete=models.PROTECT, related_name='transferencias_enviadas')
@@ -195,14 +185,13 @@ class HistoricoTransferencia(models.Model):
     data_alteracao = models.DateTimeField(auto_now_add=True)
     detalhes = models.TextField()
 
-
 class AuditoriaExclusao(models.Model):
     TIPO_CHOICES = [
-        ('ENTRADA', 'Entrada (NF)'), 
-        ('SAIDA', 'Saída (Paciente)'), 
+        ('ENTRADA', 'Entrada (NF)'),
+        ('SAIDA', 'Saída (Consumo)'),
         ('BAIXA', 'Baixa (Descarte)'),
         ('MANUTENCAO', 'Manutenção'),
-        ('TRANSFERENCIA', 'Transferência') # <-- Adicionado
+        ('TRANSFERENCIA', 'Transferência')
     ]
     empresa = models.ForeignKey(Empresa, on_delete=models.PROTECT)
     tipo_movimento = models.CharField(max_length=15, choices=TIPO_CHOICES)
@@ -238,19 +227,19 @@ class Manutencao(models.Model):
     produto = models.ForeignKey(Produto, on_delete=models.PROTECT)
     quantidade = models.PositiveIntegerField(default=1)
     lote = models.CharField(max_length=50, blank=True, null=True)
-    
+
     defeito = models.ForeignKey(Defeito, on_delete=models.PROTECT)
     especialidade = models.ForeignKey(Especialidade, on_delete=models.PROTECT)
     prontuario = models.CharField(max_length=50, blank=True, null=True)
-    
+
     data_registro = models.DateTimeField(auto_now_add=True)
     data_envio = models.DateField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDENTE')
-    
+
     foto_defeito = models.ImageField(upload_to='manutencao/defeitos/')
     foto_reparo = models.ImageField(upload_to='manutencao/reparos/', blank=True, null=True)
     justificativa_descarte = models.TextField(blank=True, null=True)
-    
+
     usuario_registro = models.ForeignKey(Usuario, on_delete=models.PROTECT, related_name='manutencoes_enviadas')
     usuario_conclusao = models.ForeignKey(Usuario, on_delete=models.PROTECT, related_name='manutencoes_concluidas', blank=True, null=True)
     data_conclusao = models.DateTimeField(blank=True, null=True)

@@ -13,7 +13,7 @@
                     <th>Data</th>
                     <th>Motivo do Descarte</th>
                     <th>Total de Itens</th>
-                    <th>Usuário</th>
+                    <th>Cód. Usuário</th>
                     <th>Ações</th>
                 </tr>
             </thead>
@@ -55,11 +55,11 @@
                         <p class="mb-1"><strong>Data/Hora:</strong> {{ b.data_baixa|date:"d/m/Y H:i" }}</p>
                     </div>
                     <div class="col-md-6">
-                        <p class="mb-1"><strong>Operador:</strong> {{ b.usuario_registro.nome|default:b.usuario_registro.username }}</p>
+                        <p class="mb-1"><strong>Operador (Cód. Usuário):</strong> {{ b.usuario_registro.username }}</p>
                         <p class="mb-1"><strong>Estoque de Origem:</strong> <span class="text-danger fw-bold">{{ b.local.nome|default:"Não informado (Legado)" }}</span></p>
                     </div>
                 </div>
-                
+
                 <h6 class="fw-bold border-bottom pb-2 mt-4 text-secondary">Itens Descartados</h6>
                 <table class="table table-bordered table-striped table-sm text-center align-middle mt-2">
                     <thead class="table-light">

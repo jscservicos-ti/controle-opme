@@ -14,7 +14,7 @@
                     <th>Data/Hora</th>
                     <th>Estoque de Origem</th>
                     <th>Estoque de Destino</th>
-                    <th>Operador</th>
+                    <th>Operador (Cód. Usuário)</th>
                     <th>Itens Transferidos</th>
                 </tr>
             </thead>
@@ -25,7 +25,7 @@
                     <td>{{ t.data_transferencia|date:"d/m/Y H:i" }}</td>
                     <td><span class="badge bg-danger fs-6">{{ t.local_origem.nome }}</span></td>
                     <td><span class="badge bg-success fs-6">{{ t.local_destino.nome }}</span></td>
-                    <td>{{ t.usuario_registro.nome }}</td>
+                    <td>{{ t.usuario_registro.username }}</td>
                     <td>
                         <button class="btn btn-sm btn-outline-dark fw-bold" data-bs-toggle="collapse" data-bs-target="#itens-{{ t.id }}">
                             Ver Itens ({{ t.itens.count }})

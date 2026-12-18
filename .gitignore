@@ -7,6 +7,7 @@ db.sqlite3
 # Pastas virtuais e cache do Python
 venv/
 env/
+media/
 __pycache__/
 *.pyc
 staticfiles/

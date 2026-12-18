@@ -2,23 +2,31 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from .models import Usuario, Especie, Fornecedor, Produto, Entrada, Saida, Baixa, MotivoBaixa
 
-# Configurando o painel para exibir nossos campos customizados do Usuário
 class CustomUserAdmin(UserAdmin):
+    list_display = ('username', 'is_ti', 'is_staff', 'is_active')
+    search_fields = ('username',)
+    ordering = ('username',)
     fieldsets = (
-        *UserAdmin.fieldsets,  # Mantém os campos padrões do Django (login, senha, email)
+        (None, {'fields': ('username', 'password')}),
         (
-            'Permissões do Sistema OPME',  # Nossa sessão customizada
+            'Permissões do Sistema OPME',
             {
                 'fields': (
-                    'cpf',
                     'is_ti',
                     'primeiro_acesso',
+                    'empresas',
                 ),
             },
         ),
+        (
+            'Permissões Django',
+            {
+                'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions'),
+            },
+        ),
+        ('Datas Importantes', {'fields': ('last_login', 'date_joined')}),
     )
 
-# Registrando as tabelas para aparecerem no /admin
 admin.site.register(Usuario, CustomUserAdmin)
 admin.site.register(Especie)
 admin.site.register(Fornecedor)

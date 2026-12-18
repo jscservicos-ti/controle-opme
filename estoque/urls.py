@@ -102,11 +102,13 @@ urlpatterns = [
     path('locais/', views.local_estoque_list, name='local_estoque_list'),
     path('locais/novo/', views.local_estoque_form_view, name='local_estoque_create'),
     path('locais/<int:id>/editar/', views.local_estoque_form_view, name='local_estoque_edit'),
+
+    # Backup e Restauração da Base (Apenas TI)
+    path('sistema/backup/', views.sistema_backup_view, name='sistema_backup'),
+    path('sistema/backup/download/', views.sistema_backup_download, name='sistema_backup_download'),
+    path('sistema/backup/restaurar/', views.sistema_backup_restore, name='sistema_backup_restore'),
 ]
 
 # Configuração para o Django servir as fotos no ambiente de desenvolvimento local
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-
-path('manutencao/<int:id>/editar/', views.manutencao_edit, name='manutencao_edit'),
-path('manutencao/<int:id>/excluir/', views.manutencao_delete, name='manutencao_delete'),

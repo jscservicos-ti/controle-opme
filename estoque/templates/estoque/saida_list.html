@@ -1,7 +1,7 @@
 {% extends 'estoque/base.html' %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Saídas para Paciente</h2>
+    <h2>Saídas (Consumo Cirúrgico)</h2>
     <a href="{% url 'saida_create' %}" class="btn btn-warning text-dark fw-bold">+ Registrar Saída</a>
 </div>
 <div class="card border-warning shadow-sm">
@@ -10,10 +10,10 @@
             <thead class="table-dark">
                 <tr>
                     <th>Data</th>
-                    <th>Paciente</th>
-                    <th>Atendimento</th>
-                    <th>Cirurgia</th>
-                    <th>Usuário</th>
+                    <th>Estoque de Origem</th>
+                    <th>Cód. Atendimento</th>
+                    <th>Cód. Cirurgia</th>
+                    <th>Cód. Usuário</th>
                     <th>Ações</th>
                 </tr>
             </thead>
@@ -21,8 +21,8 @@
                 {% for s in saidas %}
                 <tr>
                     <td>{{ s.data_saida|date:"d/m/Y H:i" }}</td>
-                    <td><strong>{{ s.paciente }}</strong></td>
-                    <td>{{ s.atendimento }}</td>
+                    <td><span class="badge bg-secondary">{{ s.local.nome|default:"-" }}</span></td>
+                    <td><strong>{{ s.atendimento }}</strong></td>
                     <td>{{ s.aviso_cirurgia }}</td>
                     <td class="small text-muted">{{ s.usuario_registro.username }}</td>
                     <td>

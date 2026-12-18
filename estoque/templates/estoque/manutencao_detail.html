@@ -20,27 +20,27 @@
                 <p><strong>Especialidade:</strong> {{ manutencao.especialidade.nome }}</p>
                 <p><strong>Prontuário:</strong> {{ manutencao.prontuario|default:"Não informado" }}</p>
                 <hr>
-                
+
                 <p class="mb-2">
-                    <strong>Enviado por:</strong> 
+                    <strong>Enviado por (Cód. Usuário):</strong>
                     <span class="text-primary fw-bold">
-                        {{ manutencao.usuario_registro.nome|default:manutencao.usuario_registro.username }}
+                        {{ manutencao.usuario_registro.username }}
                     </span>
                     em {{ manutencao.data_registro|date:"d/m/Y \à\s H:i" }}
                 </p>
                 <p><strong>Data de Envio Física:</strong> {{ manutencao.data_envio|date:"d/m/Y" }}</p>
-                
+
                 {% if manutencao.usuario_conclusao %}
                 <hr>
                 <p class="mb-0">
-                    <strong>Concluído por:</strong> 
+                    <strong>Concluído por (Cód. Usuário):</strong>
                     <span class="text-success fw-bold">
-                        {{ manutencao.usuario_conclusao.nome|default:manutencao.usuario_conclusao.username }}
+                        {{ manutencao.usuario_conclusao.username }}
                     </span>
                     em {{ manutencao.data_conclusao|date:"d/m/Y \à\s H:i" }}
                 </p>
                 {% endif %}
-                
+
             </div>
         </div>
     </div>
@@ -50,7 +50,7 @@
             <div class="card-header bg-dark text-white fw-bold">Status e Evidências</div>
             <div class="card-body">
                 <div class="mb-4">
-                    <h5 class="fw-bold">Status Atual: 
+                    <h5 class="fw-bold">Status Atual:
                         {% if manutencao.status == 'PENDENTE' %}
                             <span class="badge bg-warning text-dark">Pendente (Na Assistência)</span>
                         {% elif manutencao.status == 'REPARADO' %}

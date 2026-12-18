@@ -11,14 +11,14 @@
     </div>
     <div class="card-body bg-light">
         <div class="row">
-            <div class="col-md-3"><strong>Paciente:</strong><br> {{ saida.paciente }}</div>
-            <div class="col-md-3"><strong>Atendimento:</strong><br> {{ saida.atendimento }}</div>
-            <div class="col-md-3"><strong>Cirurgia:</strong><br> {{ saida.aviso_cirurgia }}</div>
+            <div class="col-md-3"><strong>Estoque de Origem:</strong><br> {{ saida.local.nome|default:"-" }}</div>
+            <div class="col-md-3"><strong>Cód. Atendimento:</strong><br> {{ saida.atendimento }}</div>
+            <div class="col-md-3"><strong>Cód. Cirurgia:</strong><br> {{ saida.aviso_cirurgia }}</div>
             <div class="col-md-3"><strong>Data do Registro:</strong><br> {{ saida.data_saida|date:"d/m/Y H:i" }}</div>
         </div>
         <div class="row mt-3">
             <div class="col-md-12 text-muted small">
-                <strong>Registrado originalmente por:</strong> {{ saida.usuario_registro.nome|default:saida.usuario_registro.username }}
+                <strong>Registrado originalmente por (Cód. Usuário):</strong> {{ saida.usuario_registro.username }}
             </div>
         </div>
     </div>
@@ -50,7 +50,7 @@
     {% for hist in saida.historico.all %}
     <li class="list-group-item d-flex justify-content-between align-items-center bg-light">
         <div>
-            <strong>{{ hist.usuario.nome|default:hist.usuario.username }}</strong>
+            <strong>{{ hist.usuario.username }}</strong>
             <span class="text-muted ms-2">{{ hist.detalhes }}</span>
         </div>
         <span class="badge bg-secondary rounded-pill">{{ hist.data_alteracao|date:"d/m/Y H:i" }}</span>

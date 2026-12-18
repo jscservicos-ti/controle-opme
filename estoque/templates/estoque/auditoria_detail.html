@@ -13,15 +13,9 @@
         <div class="card shadow-sm border-danger h-100">
             <div class="card-header bg-danger text-white fw-bold">Dados do Registro Excluído</div>
             <div class="card-body">
-                <p><strong>Tipo:</strong> 
-                    {% if auditoria.tipo_movimento == 'ENTRADA' %} Entrada (NF)
-                    {% elif auditoria.tipo_movimento == 'SAIDA' %} Saída (Paciente)
-                    {% elif auditoria.tipo_movimento == 'BAIXA' %} Baixa (Descarte)
-                    {% elif auditoria.tipo_movimento == 'MANUTENCAO' %} Manutenção
-                    {% else %} {{ auditoria.get_tipo_movimento_display }} {% endif %}
-                </p>
+                <p><strong>Tipo:</strong> {{ auditoria.get_tipo_movimento_display }}</p>
                 <p><strong>Identificador:</strong> {{ auditoria.identificador }}</p>
-                <p><strong>Excluído por:</strong> {{ auditoria.usuario.nome|default:auditoria.usuario.username }}</p>
+                <p><strong>Excluído por (Cód. Usuário):</strong> {{ auditoria.usuario.username }}</p>
                 <p><strong>Data da Exclusão:</strong> {{ auditoria.data_exclusao|date:"d/m/Y \à\s H:i:s" }}</p>
             </div>
         </div>
